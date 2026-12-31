@@ -1,0 +1,65 @@
+name: Post-quantum readiness scan
+description: >-
+  Scan a repository for quantum-vulnerable cryptography with pqscan, write a Markdown
+  summary and a SARIF file for GitHub code scanning, and optionally score a
+  cryptographic inventory. A first step, not an assessment: for a full post-quantum
+  readiness assessment contact security@deepguard.xyz. Needs Python 3.10 or later
+  (use actions/setup-python first).
+author: Deep Guard
+branding:
+  icon: shield
+  color: gray-dark
+
+inputs:
+  path:
+    description: Directory to scan.
+    default: "."
+  fail-on:
+    description: Fail the step on findings at or above this severity (none, info, medium, high).
+    default: none
+  sarif-file:
+    description: Where to write the SARIF report.
+    default: pqscan.sarif
+  inventory:
+    description: Optional path to a cryptographic inventory (YAML or JSON) to score.
+    default: ""
+  min-score:
+    description: Optional minimum readiness score for the inventory.
+    default: ""
+
+outputs:
+  sarif-file:
+    description: Path of the SARIF report.
+    value: ${{ inputs.sarif-file }}
+
+runs:
+  using: composite
+  steps:
+    - name: Scan
+      shell: bash
+      env:
+        SCAN_PATH: ${{ inputs.path }}
+        SARIF_FILE: ${{ inputs.sarif-file }}
+        FAIL_ON: ${{ inputs.fail-on }}
+      run: |
+        python3 "$GITHUB_ACTION_PATH/tools/pqscan.py" "$SCAN_PATH" --format sarif --output "$SARIF_FILE"
+        python3 "$GITHUB_ACTION_PATH/tools/pqscan.py" "$SCAN_PATH" --format markdown >> "$GITHUB_STEP_SUMMARY"
+        python3 "$GITHUB_ACTION_PATH/tools/pqscan.py" "$SCAN_PATH" --format json --output /dev/null --fail-on "$FAIL_ON"
+
+    - name: Score inventory
+      if: inputs.inventory != ''
+      shell: bash
+      env:
+        INVENTORY: ${{ inputs.inventory }}
+        MIN_SCORE: ${{ inputs.min-score }}
+      run: |
+        case "$INVENTORY" in
+          *.yml|*.yaml)
+            python3 -c "import yaml" 2>/dev/null || python3 -m pip install --quiet pyyaml || {
+              echo "::error::YAML inventories need PyYAML. Run actions/setup-python first, or use a JSON inventory."
+              exit 1
+            } ;;
+        esac
+        args=("$INVENTORY")
+        if [ -n "$MIN_SCORE" ]; then args+=(--min-score "$MIN_SCORE"); fi
+        python3 "$GITHUB_ACTION_PATH/tools/inventory_score.py" "${args[@]}" >> "$GITHUB_STEP_SUMMARY"

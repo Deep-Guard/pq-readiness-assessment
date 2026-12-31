@@ -1,0 +1,61 @@
+# Copy to .github/workflows/pq-readiness.yml in your repository.
+#
+# Runs the Deep Guard post-quantum readiness scan on pushes, pull requests and weekly,
+# shows findings in GitHub code scanning (Security tab) and the job summary, and scores
+# your cryptographic inventory if you keep one in the repository.
+#
+# A scan is a first step, not an assessment. For a full post-quantum readiness
+# assessment, contact security@deepguard.xyz.
+
+name: Post-quantum readiness
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "0 6 * * 1"
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  pq-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Scan for quantum-vulnerable cryptography
+        id: pq
+        # Pin to a release tag or commit SHA in production.
+        uses: Deep-Guard/pq-readiness-assessment@main
+        with:
+          path: .
+          fail-on: none            # set to "high" to block merges that add classical crypto
+          # inventory: security/crypto-inventory.yml
+          # min-score: "60"
+
+      - name: Upload to GitHub code scanning
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: ${{ steps.pq.outputs.sarif-file }}
+          category: pq-readiness
+
+  tls-check:
+    # Checks endpoints you own for hybrid post-quantum key exchange. Ubuntu 24.04 ships
+    # OpenSSL 3.0, so this job needs a runner or container with OpenSSL 3.5 or later.
+    if: false   # enable once your endpoints and runner are configured
+    runs-on: ubuntu-latest
+    container: alpine:3.22
+    steps:
+      - run: apk add --no-cache python3 openssl git
+      - uses: actions/checkout@v4
+        with:
+          repository: Deep-Guard/pq-readiness-assessment
+          path: pqra
+      - run: python3 pqra/tools/tls_pq_check.py api.example.org rpc.example.org >> "$GITHUB_STEP_SUMMARY"

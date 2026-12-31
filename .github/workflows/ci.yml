@@ -1,0 +1,74 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.10", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install --quiet pyyaml
+      - name: Unit tests
+        run: python -m unittest discover -s tests -v
+      - name: YAML and JSON inventory templates agree
+        run: |
+          python - <<'PY'
+          import json, sys, yaml
+          sys.path.insert(0, "tools")
+          import inventory_score as s
+          y = yaml.safe_load(open("templates/crypto-inventory.yml"))
+          y["assessed"] = str(y["assessed"])
+          j = json.load(open("templates/crypto-inventory.example.json"))
+          assert y == j, "templates/crypto-inventory.yml and .example.json differ"
+          assert s.validate(y) == []
+          print("readiness", s.score(y)["readiness_score"])
+          PY
+      - name: Score the YAML template
+        run: python tools/inventory_score.py templates/crypto-inventory.yml
+
+  action:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run the composite action on the test fixtures
+        id: pq
+        uses: ./
+        with:
+          path: tests/fixtures/sample_project
+          inventory: templates/crypto-inventory.yml
+      - name: SARIF was written
+        run: python3 -c "import json; d=json.load(open('${{ steps.pq.outputs.sarif-file }}')); assert d['runs'][0]['results'], 'no results'"
+
+  links:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Relative links in Markdown resolve
+        run: |
+          python3 - <<'PY'
+          import re, pathlib, sys
+          bad = []
+          for md in pathlib.Path(".").rglob("*.md"):
+              for target in re.findall(r"\]\(([^)#\s]+)", md.read_text()):
+                  if target.startswith(("http://", "https://", "mailto:")):
+                      continue
+                  if not (md.parent / target).resolve().exists():
+                      bad.append(f"{md}: {target}")
+          print("\n".join(bad) or "all relative links resolve")
+          sys.exit(1 if bad else 0)
+          PY

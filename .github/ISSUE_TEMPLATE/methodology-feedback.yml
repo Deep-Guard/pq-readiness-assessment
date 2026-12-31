@@ -1,0 +1,25 @@
+name: Methodology or tool feedback
+description: Suggest an improvement, report a false positive, or propose a new scanner rule.
+labels: [feedback]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Methodology
+        - Checklists or templates
+        - pqscan rule or false positive
+        - inventory_score
+        - tls_pq_check
+        - key_exposure
+        - GitHub Action or workflow
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: What should change, and why? For scanner issues, include a minimal code sample (no real keys or secrets).
+    validations:
+      required: true

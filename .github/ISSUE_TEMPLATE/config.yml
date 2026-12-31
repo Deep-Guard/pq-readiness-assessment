@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Request a professional post-quantum readiness assessment
+    url: mailto:security@deepguard.xyz
+    about: For an independent assessment by Deep Guard, email security@deepguard.xyz.
+  - name: Deep Guard research
+    url: https://www.deepguard.xyz/research/post-quantum-readiness-assessment
+    about: Background on the assessment framework.
