@@ -1,0 +1,84 @@
+# Cryptographic inventory template (Phase 1: Locate).
+#
+# One entry per asset: a key, a signature check, a protocol endpoint or a stored secret.
+# Score it with:  python3 tools/inventory_score.py templates/crypto-inventory.yml
+# Field meanings and the scoring model: methodology/05-scoring.md
+#
+# Licence: CC BY 4.0, Deep Guard. A self-assessment is a starting point; for a full
+# assessment contact security@deepguard.xyz.
+
+organisation: Example Protocol
+assessed: 2026-12-31
+assessor: Internal security team
+
+assets:
+  - id: K-001
+    name: Protocol admin multisig signer keys
+    category: signature            # signature | key-exchange | encryption | hash | other
+    algorithm: ECDSA secp256k1
+    location: Safe multisig on Ethereum mainnet, 3 of 5 hardware wallets
+    exposure: onchain              # none | offchain | onchain | harvestable
+    replaceability: migration      # pq-ready | config | migration | immutable
+    value: critical                # low | medium | high | critical
+    lead_time_months: 18
+    owner: Operations
+    notes: All five signers have sent transactions, so their public keys are public.
+
+  - id: K-002
+    name: Deployer key
+    category: signature
+    algorithm: ECDSA secp256k1
+    location: Hardware wallet, used once for deployment
+    exposure: onchain
+    replaceability: config
+    value: medium
+    lead_time_months: 1
+    owner: Engineering
+    notes: Holds no funds but still owns the proxy admin role.
+
+  - id: C-001
+    name: Permit and meta-transaction signature checks
+    category: signature
+    algorithm: ECDSA secp256k1 (ecrecover)
+    location: Token contract, immutable
+    exposure: harvestable
+    replaceability: immutable
+    value: high
+    lead_time_months: 36
+    owner: Engineering
+    notes: Signature check is hard-coded in an immutable contract.
+
+  - id: B-001
+    name: Bridge validator keys
+    category: signature
+    algorithm: Ed25519
+    location: Off-chain validator set, threshold 7 of 10
+    exposure: onchain
+    replaceability: migration
+    value: critical
+    lead_time_months: 12
+    owner: Bridge team
+
+  - id: T-001
+    name: Public API and RPC TLS
+    category: key-exchange
+    algorithm: TLS 1.3 with X25519
+    location: api.example.org, rpc.example.org
+    exposure: harvestable
+    replaceability: config
+    value: medium
+    lead_time_months: 3
+    owner: Infrastructure
+    notes: Enable X25519MLKEM768 at the load balancer.
+
+  - id: S-001
+    name: Starknet smart-account signatures
+    category: signature
+    algorithm: Falcon-512 / FN-DSA (hybrid with ECDSA)
+    location: Account contracts on Starknet
+    exposure: onchain
+    replaceability: pq-ready
+    value: high
+    lead_time_months: 0
+    owner: Wallet team
+    notes: Hybrid post-quantum account already deployed.
