@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: If you use or adapt this methodology, please credit Deep Guard and link to this repository.
+title: "Post-Quantum Readiness Assessment: methodology, checklists and tools"
+authors:
+  - name: Deep Guard
+    website: https://www.deepguard.xyz
+  - family-names: Nweke
+    given-names: Lucky
+repository-code: https://github.com/Deep-Guard/pq-readiness-assessment
+license: CC-BY-4.0
+version: 0.1.0
+date-released: 2026-12-31
+keywords:
+  - post-quantum cryptography
+  - readiness assessment
+  - blockchain security
+  - cryptographic inventory
